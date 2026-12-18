@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Наша игра любви ❤️</title>
+    <style>
+        :root {
+            --bg-dark: #1a0f1c;
+            --bg-light: #351c39;
+            --card-closed: #8e244d;
+            --card-closed-hover: #a82e5d;
+            --card-opened: #fff7f2;
+            --gold: #e6c27a;
+            --text-dark: #3a222b;
+            --accent: #d81b60;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top, var(--bg-light), var(--bg-dark));
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            max-width: 750px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: var(--gold);
+            font-size: 2.2em;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 10px rgba(230, 194, 122, 0.3);
+        }
+
+        p.subtitle {
+            color: #f0d9e0;
+            font-size: 1.05em;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .status-bar {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(230, 194, 122, 0.4);
+            padding: 12px 24px;
+            border-radius: 25px;
+            margin-top: 15px;
+            font-size: 1em;
+            color: var(--gold);
+            display: inline-block;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 18px;
+            max-width: 820px;
+            width: 100%;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            aspect-ratio: 1 / 1.1;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            text-align: center;
+            user-select: none;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 28px rgba(230, 194, 122, 0.35);
+        }
+
+        .card.closed {
+            background: linear-gradient(135deg, var(--card-closed), #5a122e);
+            border: 2px solid var(--gold);
+        }
+
+        .card.closed .num {
+            font-size: 3em;
+            font-weight: bold;
+            color: var(--gold);
+            text-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        }
+
+        .card.closed .hint {
+            font-size: 0.85em;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 8px;
+        }
+
+        .card.opened {
+            background: var(--card-opened);
+            color: var(--text-dark);
+            border: 2px solid var(--gold);
+            justify-content: space-between;
+        }
+
+        .card.opened .badge {
+            font-size: 0.8em;
+            font-weight: bold;
+            color: var(--card-closed);
+            background: #fde8ef;
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+
+        .card.opened .preview-text {
+            font-size: 0.9em;
+            line-height: 1.3;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+        }
+
+        .card.opened .open-icon {
+            font-size: 1.5em;
+        }
+
+        /* Модальные окна */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 5, 18, 0.82);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal {
+            background: var(--card-opened);
+            color: var(--text-dark);
+            max-width: 500px;
+            width: 100%;
+            border-radius: 22px;
+            padding: 30px;
+            position: relative;
+            box-shadow: 0 15px 45px rgba(0,0,0,0.6);
+            border: 3px solid var(--gold);
+            text-align: center;
+            animation: popIn 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.85); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-tag {
+            color: var(--card-closed);
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.85em;
+        }
+
+        .modal h2 {
+            margin: 10px 0 15px;
+            color: #2b131d;
+            font-size: 1.45em;
+        }
+
+        .modal p {
+            line-height: 1.65;
+            font-size: 1.05em;
+            white-space: pre-line;
+            color: #442833;
+        }
+
+        .modal-photo {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 14px;
+            margin: 15px 0;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+            object-fit: cover;
+            border: 2px solid #e6d0d6;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1.5px solid #d5b8c2;
+            font-family: inherit;
+            font-size: 1em;
+            margin: 8px 0 15px;
+            background: #fff;
+            color: #333;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .error-msg {
+            color: #c62828;
+            font-size: 0.9em;
+            margin-bottom: 12px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .btn {
+            background: var(--card-closed);
+            color: #fff;
+            border: none;
+            padding: 11px 22px;
+            border-radius: 12px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            margin: 5px;
+            font-weight: 500;
+        }
+
+        .btn:hover { background: var(--card-closed-hover); }
+        .btn:active { transform: scale(0.97); }
+        .btn-gold { background: #b88b32; }
+        .btn-gold:hover { background: #9c7426; }
+        .btn-secondary { background: #7a6870; }
+
+        /* Панель автора */
+        .footer-controls {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .editor-group {
+            text-align: left;
+            background: #f5ebf0;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .editor-group label {
+            font-weight: bold;
+            font-size: 0.88em;
+            color: var(--card-closed);
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .photo-upload-preview {
+            max-width: 100%;
+            max-height: 140px;
+            border-radius: 8px;
+            margin-top: 8px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>💖 12 секретов нашей любви 💖</h1>
+        <p class="subtitle">Каждый час ты можешь открыть одно новое окошко. Ответь правильно на вопрос о нас — и откроется сюрпризик</p>
+        <div class="status-bar" id="statusBar">Загрузка...</div>
+    </header>
+
+    <div class="grid" id="calendarGrid"></div>
+
+    <div class="footer-controls">
+        <button class="btn btn-gold" onclick="openEditor()">⚙️ Режим автора (редактировать вопросы и фото)</button>
+        <button class="btn btn-secondary" onclick="resetProgress()" style="font-size: 0.85em; opacity: 0.8;">Сбросить прогресс (для теста)</button>
+    </div>
+
+    <!-- Окно с вопросом -->
+    <div class="modal-overlay" id="questionModal">
+        <div class="modal">
+            <div class="modal-tag" id="qTag">Окошко №1</div>
+            <h2 id="qText">Вопрос</h2>
+            <input type="text" id="qInput" placeholder="Напиши ответ сюда..." onkeypress="if(event.key==='Enter') checkAnswer()">
+            <div class="error-msg" id="qError">Не совсем так, попробуй вспомнить ещё раз 🥰</div>
+            <div>
+                <button class="btn" onclick="checkAnswer()">Проверить ответ ✨</button>
+                <button class="btn btn-secondary" onclick="closeModal('questionModal')">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Окно с открытым посланием -->
+    <div class="modal-overlay" id="messageModal">
+        <div class="modal">
+            <div class="modal-tag" id="mTag">Окошко №1 открыто!</div>
+            <h2>❤️ Послание для тебя</h2>
+            <img id="mPhoto" class="modal-photo" style="display:none;" alt="Наше фото">
+            <p id="mText"></p>
+            <button class="btn" onclick="closeModal('messageModal')">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Окно редактирования -->
+    <div class="modal-overlay" id="editorModal">
+        <div class="modal" style="max-width: 580px;">
+            <h2>⚙️ Редактор ячеек</h2>
+            <p style="font-size:0.9em; margin-top:-10px;">Выбери ячейку, измени вопрос, правильный ответ, текст послания и загрузи фотографию. Всё сохранится автоматически!</p>
+
+            <div class="editor-group">
+                <label>Выбери номер окошка:</label>
+                <select id="editDaySelect" onchange="loadEditorDay()" style="width:100%; padding:10px; border-radius:8px; font-size:1em;"></select>
+            </div>
+
+            <div class="editor-group">
+                <label>Вопрос (подсказка для открытия):</label>
+                <input type="text" id="editQuestion">
+            </div>
+
+            <div class="editor-group">
+                <label>Правильный ответ (регистр не важен, можно через запятую):</label>
+                <input type="text" id="editAnswer" placeholder="Например: сентябрь">
+            </div>
+
+            <div class="editor-group">
+                <label>Текст послания внутри:</label>
+                <textarea id="editMessage"></textarea>
+            </div>
+
+            <div class="editor-group">
+                <label>Фотография (необязательно):</label>
+                <input type="file" id="editPhotoInput" accept="image/*" onchange="handlePhotoUpload(event)">
+                <img id="editPhotoPreview" class="photo-upload-preview" style="display:none;">
+                <button class="btn btn-secondary" id="removePhotoBtn" onclick="removePhoto()" style="display:none; font-size:0.8em; padding:6px 12px; margin-top:8px;">Удалить фото</button>
+            </div>
+
+            <div>
+                <button class="btn btn-gold" onclick="saveEditorChanges()">💾 Сохранить изменения</button>
+                <button class="btn btn-secondary" onclick="closeModal('editorModal')">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const COOLDOWN_MS = 60 * 60 * 1000; // 1 час в миллисекундах
+
+        // Стандартные 12 ячеек (можно редактировать прямо на сайте!)
+        const defaultCells = [
+            { day: 1, question: "В каком месяце мы познакомились?", answer: "сентябрь", message: "Я до сих пор иногда не могу поверить, как сильно всё изменилось всего за один месяц. Спасибо тебе за то, что появился именно тогда, когда был так нужен, и сделал мои дни светлее, спокойнее и счастливее. С тобой хочется мечтать, смеяться и просто жить в моменте. Ты лучшее, что случилось со мной ❤️", photo: null },
+            { day: 2, question: "Как называется твоя любимая мягкая игрушка, с которой ты спишь?", answer: "мамонтенок, мамонтёнок", message: "Мамонтёнок, конечно, молодец, что греет тебя, пока нас разделяет расстояние, но совсем скоро его смена закончится. Я буду рядом, уткнусь тебе в плечо и не отпущу из объятий целую вечность. Очень жду момента, когда смогу обнять тебя крепко-крепко ❤️
+Скучаю ❤️", photo: null },
+            { day: 3, question: "В какую страну мы мечтаем поехать на отдых вместе?", answer: "швейцария, в швейцарию", message: "Я так часто рисую в голове эту картину: горы, свежий воздух, от которого кружится голова, и та самая уютная тишина, когда слова даже не нужны. Горячий шоколад согревает руки, а твои объятия - душу. Знаешь, я, кажется, уже живу в этом будущем моменте, просто ожидая, когда он станет реальностью ❤️ 
+И он обязательно настанет ❤️ У нас всё обязательно получится ❤️ Я верю в нас ❤️
+Люблю тебя ❤️", photo: null },
+            { day: 4, question: "Как я чаще всего тебя называю?", answer: "лапушка, лапулик, солнышко, родной, сладкий", message: "Ну конечно, лапушка ты мой 😄 Это слово родилось само, без всякого придумывания, и каждое из моих прозвищ для тебя - маленькое признание. Солнышко - потому что с тобой теплее и уютнее. Родной - потому что ты моя семья, которую я выбрала, с тобой безопасно и надежно. Лапулик - потому что я так сильно хочу тебя обнять, затискать и не отпускать, что обычных слов просто не хватает))
+А сладкий - потому что ты для меня самый желанный человечек)) Ты для меня всё это сразу, и я безумно рада, что ты мой. И до того дня, когда я смогу сказать тебе всё это глядя в глаза, а не в экран - пусть эти слова напоминают тебе, что в Борисове у тебя есть твоя верная девочка, которая тебя очень-очень любит 🤍", photo: null },
+            { day: 5, question: "Кто из нас двоих более терпеливый и спокойный?", answer: "ты, я", message: "Спасибо тебе за твоё огромное сердце и терпение. С тобой мне всегда спокойно и безопасно. 💖", photo: null },
+            { day: 6, question: "Что я больше всего хочу сделать, когда мы наконец встретимся?", answer: "обнять, затискать, зажмякать", message: "Я обниму тебя так крепко, что ты даже дышать не сможешь! И не отпущу ни на секунду. 🥺❤️", photo: null },
+            { day: 7, question: "Напиши слово: «любовь»", answer: "любовь", message: "Для меня любовь - это не громкие праздники и не красивые слова напоказ. Это наши тихие, уютные вечера вдвоём, когда никуда не нужно спешить. Это звук твоего голоса, от которого сразу становится спокойно, и тепло твоих рук. Это забота в мелочах, внимание к тому, что я чувствую, и ощущение, что ты всегда рядом и поддержишь в любой момент. Вот из таких простых вещей и складывается моё настоящее счастье - просто быть рядом с тобой ❤️", photo: null },
+            { day: 8, question: "Какой праздник мы очень ждём провести вместе?", answer: "новый год", message: "В этот раз Новый год наконец-то будет по-настоящему наш 🎄 Впервые мы встретим его не по разные стороны экрана, а рядышком. Представь: мы вдвоём наряжаем ёлку, суетимся на кухне под любимую музыку и запах мандаринов, а ровно в полночь - бой курантов, самые крепкие объятия и наше «я тебя люблю» в одну секунду.
+А когда весь шум утихнет, начнётся наша секретная операция «Санта» - на цыпочках, в пижамах, переговариваясь шёпотом, как два заговорщика, тихонько раскладывать подарки под ёлкой 🎅
+Знаешь, в чём главная магия этого праздника? Это не просто смена даты в календаре - это начало нашей общей жизни. До этого волшебства осталось совсем чуть-чуть, и я уже считаю дни ❤️", photo: null },
+            { day: 9, question: "Кто я для тебя? (подсказка: самый ... человек)", answer: "близкий, родной, любимый", message: "Ты - самый дорогой и близкий человек для меня на всей планете. Рядом с тобой всё обретает настоящий смысл, и я безмерно ценю каждую нашу минуту, и каждый разговор, и даже просто тишину на двоих. Спасибо тебе за то, что ты у меня есть ❤️", photo: null },
+            { day: 10, question: "Сколько часов нужно ждать между открытием окошек?", answer: "1, один", message: "Иногда долгое ожидание делает сюрприз только слаще. Так же и с нашей встречей - каждый день, что мы скучаем друг по другу, лишь приближает тот самый момент, когда расстояние наконец исчезнет. Мы обязательно дождёмся и наши объятия будут самыми крепкими и счастливыми на свете ⏳✨", photo: null },
+            { day: 11, question: "Что важнее всего в наших отношениях на расстоянии?", answer: "доверие, любовь, честность", message: "Спасибо тебе за то, что мы всегда можем быть честными друг с другом - даже когда говорить правду непросто. Именно это делает нас по-настоящему близкими и сильными. Да, сейчас наше доверие немного пошатнулось, но для меня безумно ценно, что мы оба не опускаем руки и искренне стараемся всё исправить. Я верю в нас и знаю, что мы со всем справимся. Спасибо за наши отношения и за то, что ты готов беречь их и работать над ними вместе со мной ❤️", photo: null },
+            { day: 12, question: "Я тебя... (два слова)", answer: "очень люблю, сильно люблю", message: "Бесконечно люблю тебя ❤️ И даже не спрашивай, насколько сильно, ведь бесконечность не измеришь)) Скучаю буквально каждой клеточкой, и они у меня, кажется, самые преданные, ведь всё время думают только о тебе.
+Больше всего на свете жду того дня, когда нам больше не придётся прощаться на ночь через экран. Когда «до завтра» будет значить просто «сейчас закрою глаза, а ты — вот он, рядом, и я слышу твоё дыхание». Ещё совсем немного времени, мой сладкий и все эти прощания останутся в прошлом, как и само расстояние между нами ❤️", photo: null }
+        ];
+
+        // Загрузка данных
+        let cellsData = JSON.parse(localStorage.getItem('loveGameCells_v1')) || defaultCells;
+        let state = JSON.parse(localStorage.getItem('loveGameState_v1')) || {
+            opened: {},        // { 1: true }
+            lastOpenTime: 0    // timestamp
+        };
+
+        let currentDay = null;
+        let tempPhotoData = null;
+
+        function saveAll() {
+            localStorage.setItem('loveGameCells_v1', JSON.stringify(cellsData));
+            localStorage.setItem('loveGameState_v1', JSON.stringify(state));
+        }
+
+        function formatRemainingTime(ms) {
+            const totalSeconds = Math.ceil(ms / 1000);
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateStatusBar() {
+            const bar = document.getElementById('statusBar');
+            const openedCount = Object.keys(state.opened).length;
+            const now = Date.now();
+            const diff = now - state.lastOpenTime;
+
+            if (openedCount >= 12) {
+                bar.innerHTML = `🎉 Все 12 окошек открыты! Ты настоящий знаток нашей любви ❤️`;
+            } else if (diff >= COOLDOWN_MS || state.lastOpenTime === 0) {
+                bar.innerHTML = `✨ Открыто: ${openedCount}/12 • <b>Можно открыть новое окошко прямо сейчас!</b>`;
+            } else {
+                const remain = COOLDOWN_MS - diff;
+                bar.innerHTML = `⏳ Открыто: ${openedCount}/12 • Следующее окошко через: <b>${formatRemainingTime(remain)}</b>`;
+            }
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            cellsData.forEach(cell => {
+                const isOpened = !!state.opened[cell.day];
+                const card = document.createElement('div');
+                card.className = `card ${isOpened ? 'opened' : 'closed'}`;
+                card.onclick = () => onCardClick(cell.day);
+
+                if (!isOpened) {
+                    card.innerHTML = `
+                        <div class="num">${cell.day}</div>
+                        <div class="hint">Ответь на вопрос 💌</div>
+                    `;
+                } else {
+                    card.innerHTML = `
+                        <div class="badge">Окошко №${cell.day}</div>
+                        <div class="open-icon">${cell.photo ? '📸' : '❤️'}</div>
+                        <div class="preview-text">${cell.message}</div>
+                    `;
+                }
+                grid.appendChild(card);
+            });
+            updateStatusBar();
+        }
+
+        function onCardClick(day) {
+            currentDay = day;
+            if (state.opened[day]) {
+                showMessageModal(day);
+                return;
+            }
+
+            // Проверка 1 часа
+            const now = Date.now();
+            if (state.lastOpenTime > 0 && (now - state.lastOpenTime < COOLDOWN_MS)) {
+                const remain = COOLDOWN_MS - (now - state.lastOpenTime);
+                alert(`Не торопись, родной! ❤️ Новое окошко можно открыть через ${formatRemainingTime(remain)}.`);
+                return;
+            }
+
+            // Показываем вопрос
+            const cell = cellsData.find(c => c.day === day);
+            document.getElementById('qTag').innerText = `Окошко №${day}`;
+            document.getElementById('qText').innerText = cell.question;
+            document.getElementById('qInput').value = '';
+            document.getElementById('qError').style.display = 'none';
+            document.getElementById('questionModal').style.display = 'flex';
+            document.getElementById('qInput').focus();
+        }
+
+        function checkAnswer() {
+            const inputVal = document.getElementById('qInput').value.trim().toLowerCase();
+            const cell = cellsData.find(c => c.day === currentDay);
+
+            // Поддержка нескольких правильных вариантов через запятую
+            const validAnswers = cell.answer.split(',').map(a => a.trim().toLowerCase()).filter(Boolean);
+
+            if (validAnswers.includes(inputVal)) {
+                state.opened[currentDay] = true;
+                state.lastOpenTime = Date.now();
+                saveAll();
+                closeModal('questionModal');
+                renderGrid();
+                showMessageModal(currentDay);
+            } else {
+                document.getElementById('qError').style.display = 'block';
+            }
+        }
+
+        function showMessageModal(day) {
+            const cell = cellsData.find(c => c.day === day);
+            document.getElementById('mTag').innerText = `Окошко №${day} открыто!`;
+            document.getElementById('mText').innerText = cell.message;
+
+            const photoEl = document.getElementById('mPhoto');
+            if (cell.photo) {
+                photoEl.src = cell.photo;
+                photoEl.style.display = 'block';
+            } else {
+                photoEl.style.display = 'none';
+            }
+
+            document.getElementById('messageModal').style.display = 'flex';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        // === РЕДАКТОР ===
+        function openEditor() {
+            const select = document.getElementById('editDaySelect');
+            select.innerHTML = '';
+            cellsData.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.day;
+                opt.innerText = `Окошко №${c.day} — ${c.question.slice(0, 30)}...`;
+                select.appendChild(opt);
+            });
+            loadEditorDay();
+            document.getElementById('editorModal').style.display = 'flex';
+        }
+
+        function loadEditorDay() {
+            const day = parseInt(document.getElementById('editDaySelect').value);
+            const cell = cellsData.find(c => c.day === day);
+            document.getElementById('editQuestion').value = cell.question;
+            document.getElementById('editAnswer').value = cell.answer;
+            document.getElementById('editMessage').value = cell.message;
+            document.getElementById('editPhotoInput').value = '';
+            tempPhotoData = cell.photo || null;
+
+            const prev = document.getElementById('editPhotoPreview');
+            const rmBtn = document.getElementById('removePhotoBtn');
+            if (tempPhotoData) {
+                prev.src = tempPhotoData;
+                prev.style.display = 'block';
+                rmBtn.style.display = 'inline-block';
+            } else {
+                prev.style.display = 'none';
+                rmBtn.style.display = 'none';
+            }
+        }
+
+        function handlePhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                tempPhotoData = evt.target.result;
+                const prev = document.getElementById('editPhotoPreview');
+                prev.src = tempPhotoData;
+                prev.style.display = 'block';
+                document.getElementById('removePhotoBtn').style.display = 'inline-block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removePhoto() {
+            tempPhotoData = null;
+            document.getElementById('editPhotoPreview').style.display = 'none';
+            document.getElementById('removePhotoBtn').style.display = 'none';
+            document.getElementById('editPhotoInput').value = '';
+        }
+
+        function saveEditorChanges() {
+            const day = parseInt(document.getElementById('editDaySelect').value);
+            const cell = cellsData.find(c => c.day === day);
+            cell.question = document.getElementById('editQuestion').value.trim();
+            cell.answer = document.getElementById('editAnswer').value.trim();
+            cell.message = document.getElementById('editMessage').value.trim();
+            cell.photo = tempPhotoData;
+
+            try {
+                saveAll();
+                renderGrid();
+                alert(`Окошко №${day} успешно сохранено! ❤️`);
+            } catch (err) {
+                alert('Ошибка сохранения: фото слишком большое для памяти браузера. Попробуй загрузить картинку поменьше.');
+            }
+        }
+
+        function resetProgress() {
+            if (confirm('Сбросить открытые ячейки и таймер? (Твои вопросы, ответы и фото останутся!)')) {
+                state = { opened: {}, lastOpenTime: 0 };
+                saveAll();
+                renderGrid();
+            }
+        }
+
+        // Закрытие по клику мимо окна
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) overlay.style.display = 'none';
+            });
+        });
+
+        // Обновление таймера каждую секунду
+        setInterval(updateStatusBar, 1000);
+
+        renderGrid();
+    </script>
+</body>
+</html>
